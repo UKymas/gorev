@@ -2,7 +2,7 @@
    Değişiklik önce cihaza yazılır, sonra GitHub'a gönderilir; internet yoksa bekler. */
 const GH_REPO='gorev-veri';
 const ghCall=(cfg,path,opt={})=>fetch('https://api.github.com/repos/'+encodeURIComponent(cfg.user)+'/'+GH_REPO+path,
-  Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+cfg.key,Accept:'application/vnd.github+json'}}));
+  Object.assign({cache:'no-store'},opt,{headers:Object.assign({Authorization:'Bearer '+cfg.key,Accept:'application/vnd.github+json'},opt.headers)}));
 const b64=s=>{const a=new TextEncoder().encode(s);let o='';for(let i=0;i<a.length;i+=8192)o+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(o)};
 const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 
