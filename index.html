@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Görevler</title>
+<meta name="claude:search" content="Türkçe görev listesi ve hatırlatma uygulaması. Görev ve tarih yazılır, tik ile tamamlanır, çöp kutusu ile silinir. Liste, hedef, takvim ve yapılanlar ekranları arka plan üzerinde durur.">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0f16">
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark;--blue:#1f3f99;--blue2:#8fabff;--white:#f4f6f8;--silver:#aeb8c6;--ink:#0a0f16;--panel:rgba(16,22,31,.72);--line:rgba(200,212,230,.18);--green:#7fd6a0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--white);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+.blur{position:fixed;inset:-30px;background:url(bayrak.svg) center/cover;filter:blur(30px) brightness(.3) saturate(.8)}
+.app{position:relative;height:100%;display:flex;flex-direction:column;max-width:min(480px,max(340px,calc((100vh - 125px) * .5625)));margin:0 auto;overflow:hidden;background:var(--ink);box-shadow:0 0 60px #000}
+.stage{flex:1;min-height:0}
+.photo{display:block;width:100%;height:100%;object-fit:contain;object-position:center top}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+#home{display:flex;flex-direction:column;gap:6px;padding:6px 8px 0}
+.today{text-align:center;font-size:12.5px;color:var(--silver);text-decoration:none;letter-spacing:.3px}
+.menu,.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.menu a,.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 6px;border-radius:10px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(38,48,64,.85),rgba(14,19,28,.9));color:var(--white);text-decoration:none;font-size:10px;font-weight:600;letter-spacing:1.4px}
+.menu a::before,.tabs a::before{content:"";position:absolute;top:-1px;left:30%;right:30%;height:2px;background:var(--blue)}
+.menu a:active,.tabs a:active,.tabs a[aria-current]{background:linear-gradient(180deg,#2a4db5,#172f78);border-color:#8fabff}
+.menu svg,.tabs svg{width:22px;height:22px;stroke-width:1.6}
+.badge{position:absolute;top:-5px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--blue);border:1px solid var(--white);display:grid;place-items:center;font-size:10px;padding:0 4px;letter-spacing:0}
+.dev{position:relative;z-index:2;text-align:center;font-size:11px;color:var(--silver);letter-spacing:.6px;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;background:linear-gradient(rgba(10,15,22,.9),rgba(10,15,22,.66) 35%,rgba(10,15,22,.82));padding:calc(10px + env(safe-area-inset-top)) 10px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top img{width:38px;height:38px;border-radius:9px}
+.top h1{font-size:18px;flex:1;font-weight:600;letter-spacing:.6px}
+.back{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 14px;text-decoration:none;color:var(--white);font-size:13px;font-weight:600}
+.tabs{margin-bottom:10px}
+.scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:8px;overscroll-behavior:contain}
+.scroll>*{flex:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);padding:10px 12px}
+form.card{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.text,input[type=date],select{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:9px;min-height:42px;padding:9px 10px}
+.text{width:100%}
+.text::placeholder{color:var(--silver)}
+input[type=date],select{flex:1;min-width:125px}
+option{background:#141b26}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.primary{background:linear-gradient(180deg,#2a4db5,#1a3484);color:#fff;font-weight:700;letter-spacing:.8px;border-radius:9px;padding:11px 18px}
+.primary:disabled{opacity:.45;cursor:default}
+.task{display:flex;align-items:center;gap:10px;border-left:3px solid var(--silver)}
+.task.late{border-color:var(--blue2);border-left-color:#fff;background:rgba(24,45,112,.8)}
+.task.now{border-left-color:var(--blue2);border-color:var(--blue2)}
+.tick{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--white);display:grid;place-items:center;font-weight:900;color:var(--ink)}
+.tick.on{background:var(--green);border-color:var(--green)}
+.body{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.body small{display:block;color:var(--silver);font-size:12px}
+.done .body>span{text-decoration:line-through;color:var(--silver)}
+.icon{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;text-decoration:none;color:var(--silver)}
+.icon svg{width:19px;height:19px;stroke-width:1.7}
+.trash:hover,.trash:active{color:var(--blue2)}
+.empty,.note{text-align:center;color:var(--silver);font-size:13px}
+h2{font-size:12px;letter-spacing:2px;color:var(--white);margin-top:6px;text-transform:uppercase;border-bottom:2px solid var(--blue);padding-bottom:3px}
+.cal-head{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.cal-head button{font-size:22px;width:44px;height:36px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:6px}
+.cal b{font-size:11px;color:var(--silver)}
+.cal button{height:36px;border-radius:8px;border:1px solid transparent;font-size:14px;position:relative}
+.cal button.is-today{border-color:var(--white)}
+.cal button.sel{background:var(--blue);font-weight:800}
+.body em{display:inline-block;font-style:normal;font-size:11px;font-weight:700;background:var(--blue);border-radius:5px;padding:0 6px;margin-right:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue2)}
+.cal button i{position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--blue2)}
+.cal button.sel i{background:#fff}
+.big{font-size:38px;font-weight:700;text-align:center}
+.bar{height:12px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0}
+.bar div{height:100%;background:linear-gradient(90deg,#1f3f99,#6f93ff);transition:width .4s}
+.step{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);font-size:20px}
+.toast{position:absolute;left:12px;right:12px;bottom:36px;background:#141b26;border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;z-index:5}
+.toast button{color:var(--blue2);font-weight:800;padding:4px 8px}
+.login{position:absolute;left:12px;right:12px;bottom:34px;z-index:4;display:flex;flex-direction:column;gap:8px;text-align:center}
+.status{position:absolute;left:12px;right:12px;top:8px;background:#1a3484;border-radius:9px;padding:8px 12px;font-size:13px;text-align:center;z-index:6}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="blur" id="blur"></div>
+<main class="app">
+  <div class="stage"><img class="photo" id="photo" src="bayrak.svg" alt=""></div>
+
+  <section id="home">
+    <a class="today" id="summary" href="#liste">Yükleniyor…</a>
+    <nav class="menu" id="menu" aria-label="Menü"></nav>
+  </section>
+
+  <section class="view" id="view" hidden>
+    <div class="top"><img src="icon-192.png" alt=""><h1 id="title"></h1><a class="back" href="#menu">Menü</a></div>
+    <nav class="tabs" id="tabs"></nav>
+
+    <form class="card" id="form" autocomplete="off">
+      <input class="text" id="pg" maxlength="40" list="pages" placeholder="Sayfa adı (örn: 1. sayfam)" aria-label="Sayfa adı" hidden>
+      <datalist id="pages"></datalist>
+      <input class="text" id="text" maxlength="300" placeholder="Örn: 28 Aralık'ta elektrik faturasını öde" aria-label="Görev">
+      <div class="row">
+        <input type="date" id="date" aria-label="Tarih">
+        <select id="repeat" aria-label="Tekrar">
+          <option value="">Tek sefer</option>
+          <option value="d1">Her gün</option>
+          <option value="d2">2 günde bir</option>
+          <option value="d3">3 günde bir</option>
+          <option value="d4">4 günde bir</option>
+          <option value="d5">5 günde bir</option>
+          <option value="d7">Haftada bir</option>
+          <option value="d15">15 günde bir</option>
+          <option value="m">Ayda bir</option>
+          <option value="x">Kaç günde bir? (sen yaz)</option>
+        </select>
+        <input class="text" type="number" id="every" min="1" max="365" inputmode="numeric" placeholder="Gün sayısı" aria-label="Kaç günde bir" style="width:120px" hidden>
+      </div>
+      <div class="row">
+        <button class="primary" id="save" disabled style="flex:1">Ekle</button>
+        <button type="button" class="back" id="cancel" hidden>Vazgeç</button>
+      </div>
+    </form>
+
+    <div class="scroll" id="content"></div>
+  </section>
+
+  <form class="login card" id="login" hidden style="margin:0">
+    <span class="note">Bu cihazı bir kere bağla. Anahtar sadece bu cihazda saklanır.</span>
+    <input class="text" id="guser" placeholder="GitHub kullanıcı adın" autocapitalize="none" spellcheck="false" aria-label="GitHub kullanıcı adı">
+    <input class="text" id="gkey" type="password" placeholder="GitHub anahtarı (token)" autocomplete="off" aria-label="GitHub anahtarı">
+    <button class="primary">Bağlan</button>
+  </form>
+  <div class="dev" id="dev"></div>
+  <div class="status" id="status" role="alert" hidden></div>
+  <div class="toast" id="toast" role="status" hidden><span></span><button type="button" hidden>Geri al</button></div>
+</main>
+
+<script src="sync.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const PAGES={
+  liste:['Liste','Yapılacaklar',svg('<path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17M11 6h10M11 12h10M11 18h10"/>')],
+  hedef:['Hedef','Haftalık Hedef',svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>')],
+  sabit:['Sabit','Sabit Görevler',svg('<path d="M9 3h6l-1 6 4 4v2H6v-2l4-4zM12 15v6"/>')],
+  takvim:['Takvim','Takvim',svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>')],
+  tamamla:['Yapılan','Yapılanlar',svg('<path d="M4 12.5l5 5L20 6.5"/>')]
+};
+const TRASH=svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>');
+const BELL=svg('<path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/>');
+const MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+let db=null, trash=[], showTrash=false, tasks=[], goal=5, ready=false, editing=null, autoDate=false, picked=null;
+let calMonth=new Date(); calMonth.setDate(1);
+
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>iso(new Date());
+const daysLeft=s=>Math.round((parse(s)-parse(today()))/864e5);
+const nice=s=>{const d=parse(s);return d.getDate()+' '+MONTHS[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
+const when=s=>{const n=daysLeft(s);return n===0?'Bugün':n===1?'Yarın':n>1?n+' gün kaldı':(-n)+' gün gecikti'};
+
+const repOf=t=>t.repeat===true?'m':t.repeat||'';
+const repText=r=>r==='m'?'ayda bir':r==='d1'?'her gün':r==='d7'?'haftada bir':r.slice(1)+' günde bir';
+function setRepeat(r){const s=$('repeat'),known=[...s.options].some(o=>o.value===r);s.value=known?r:'x';$('every').value=known?'':r.slice(1);$('every').hidden=known}
+function nextDate(t){
+  const r=repOf(t);
+  if(r!=='m'){const d=parse(today());d.setDate(d.getDate()+Number(r.slice(1)));return iso(d)}
+  let d=parse(t.date||today());const anchor=t.day||d.getDate(),base=d>parse(today())?d:parse(today());
+  do{const last=new Date(d.getFullYear(),d.getMonth()+2,0).getDate();d=new Date(d.getFullYear(),d.getMonth()+1,Math.min(anchor,last))}while(d<=base);
+  return iso(d);
+}
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function btn(cls,label,html,fn){const b=el('button',cls);b.type='button';b.setAttribute('aria-label',label);b.innerHTML=html;b.onclick=fn;return b}
+
+/* yazının içinden "28 Aralık" gibi tarihi yakala */
+function findDate(text){
+  const t=text.toLocaleLowerCase('tr');
+  const now=parse(today());
+  if(/(^|\s)yarın($|[\s,.])/.test(t)){now.setDate(now.getDate()+1);return iso(now)}
+  if(/(^|\s)bugün($|[\s,.])/.test(t))return iso(now);
+  const m=t.match(/(\d{1,2})\s*(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)(?:\s*(20\d\d))?/);
+  if(!m)return '';
+  const day=+m[1], mon=MONTHS.findIndex(x=>x.toLocaleLowerCase('tr')===m[2]);
+  let y=m[3]?+m[3]:now.getFullYear();
+  if(!m[3]&&new Date(y,mon,day)<now)y++;
+  const d=new Date(y,mon,day);
+  return d.getMonth()===mon?iso(d):'';
+}
+
+function toast(msg,undo){
+  const t=$('toast'),b=t.querySelector('button');
+  t.querySelector('span').textContent=msg;
+  b.hidden=!undo; b.onclick=()=>{t.hidden=true;undo()};
+  t.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>t.hidden=true,6000);
+}
+const run=p=>p.catch(e=>toast(e&&e.code==='quota_exceeded'?'Yer doldu: eski kayıtlardan birkaçını sil.':'Kaydedilemedi. İnterneti kontrol edip tekrar dene.'));
+const ref=id=>db.collection('tasks').doc(id);
+const clean=t=>{const o=Object.assign({},t);delete o.id;return o};
+
+function toggle(t){
+  if(!ready)return;
+  if(!t.done&&repOf(t)){
+    /* sabit görev: silinmez, sonraki tarihe geçer; yapılanlara bir kayıt düşer */
+    if(Date.now()-(t.lastDone||0)<2000)return;
+    const now=Date.now(), next=nextDate(t), rec=db.collection('tasks').doc();
+    run(rec.set({text:t.text,page:t.page||'',date:t.date||'',done:true,doneAt:now,created:now,from:t.id,prev:t.date||''}));
+    run(ref(t.id).set(Object.assign(clean(t),{date:next,lastDone:now})));
+    toast('Tamam ✓ Sıradaki: '+nice(next),()=>{const c=tasks.find(x=>x.id===rec.id);if(c)toggle(c)});
+    return;
+  }
+  if(t.done&&t.from){
+    const src=tasks.find(x=>x.id===t.from);
+    if(src){
+      run(ref(src.id).set(Object.assign(clean(src),{date:t.prev||today(),lastDone:0})));
+      run(ref(t.id).delete());
+      return;
+    }
+  }
+  const done=!t.done;
+  run(ref(t.id).set(Object.assign(clean(t),{done,doneAt:done?Date.now():0})));
+  if(done)toast('Tamamlandı ✓',()=>{const c=tasks.find(x=>x.id===t.id);if(c&&c.done)toggle(c)});
+}
+function remove(t){
+  if(!ready)return;
+  if(editing===t.id)resetForm();
+  run(ref(t.id).set(Object.assign(clean(t),{deleted:Date.now()})));
+  toast('Silinenlere taşındı',()=>run(ref(t.id).set(clean(t))));
+}
+const stamp=ms=>{const d=new Date(ms);return nice(iso(d))+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+function trashRow(t){
+  const r=el('div','card task'), b=el('div','body');
+  if(t.page)b.append(el('em','',t.page));
+  b.append(el('span','',t.text),el('small','','Silindi: '+stamp(t.deleted)+(t.done?' · yapılmıştı':'')));
+  const kill=btn('icon trash','Kalıcı sil',TRASH,()=>{
+    if(!kill.dataset.sure){kill.dataset.sure=1;toast('Kalıcı silmek için çöpe bir daha dokun. Geri gelmez.');return}
+    run(ref(t.id).delete());
+  });
+  r.append(b,btn('icon','Geri getir','↺',()=>{const o=clean(t);delete o.deleted;run(ref(t.id).set(o));toast('Geri getirildi')}),kill);
+  return r;
+}
+
+function row(t,real){
+  const src=real||t;
+  const late=!t.done&&t.date&&daysLeft(t.date)<0, now=!t.done&&t.date&&daysLeft(t.date)===0;
+  const r=el('div','card task'+(t.done?' done':late?' late':now?' now':''));
+  r.append(btn('tick'+(t.done?' on':''),t.done?'Tiki kaldır':'Tamamlandı işaretle',t.done?'✓':'',()=>toggle(src)));
+  const b=el('button','body'); b.type='button';
+  if(t.page)b.append(el('em','',t.page));
+  b.append(el('span','',t.text));
+  const info=[];
+  if(t.done&&t.doneAt)info.push('Yapıldı: '+nice(iso(new Date(t.doneAt))));
+  else if(t.date)info.push(nice(t.date)+' · '+when(t.date));
+  if(repOf(t)&&!t.done)info.push('📌 '+repText(repOf(t)));
+  b.append(el('small','',info.join(' · ')));
+  if(!t.done)b.onclick=()=>edit(src);
+  r.append(b);
+  if(!t.done&&t.date){
+    const start=t.date.replace(/-/g,''), end=parse(t.date); end.setDate(end.getDate()+1);
+    const a=el('a','icon bell'); a.innerHTML=BELL; a.target='_blank'; a.rel='noopener';
+    a.title='Telefon takvimine ekle'; a.setAttribute('aria-label','Google Takvim’e ekle');
+    a.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent((src.page?src.page+': ':'')+t.text)+'&dates='+start+'/'+iso(end).replace(/-/g,'')+(repOf(t)?'&recur='+encodeURIComponent('RRULE:FREQ='+(repOf(t)==='m'?'MONTHLY':'DAILY;INTERVAL='+repOf(t).slice(1))):'');
+    r.append(a);
+  }
+  r.append(btn('icon trash','Sil',TRASH,()=>remove(src)));
+  return r;
+}
+
+const pending=()=>tasks.filter(t=>!t.done).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.created-b.created);
+const doneList=()=>tasks.filter(t=>t.done).sort((a,b)=>b.doneAt-a.doneAt);
+
+function views(page,box){
+  const empty=m=>box.append(el('div','card empty',ready?m:'Yükleniyor…'));
+  if(page==='liste'){
+    const list=pending().filter(t=>!repOf(t)||!t.date||t.date<=today());
+    if(!list.length)return empty('Yapılacak görev yok. Yukarıya yaz, “Ekle”ye bas.');
+    let group='';
+    list.forEach(t=>{
+      const n=t.date?daysLeft(t.date):null;
+      const g=n===null?'Tarihsiz':n<0?'Gecikenler':n===0?'Bugün':'Sırada';
+      if(g!==group){group=g;box.append(el('h2','',g))}
+      box.append(row(t));
+    });
+    box.append(el('p','note','Zil: görevi telefon takvimine ekler. Yazıya dokun: düzenle.'));
+  }else if(page==='sabit'){
+    const list=pending().filter(repOf);
+    if(!list.length)return empty('Sürekli yaptığın işi yaz, ne sıklıkla olacağını seç. Tik atınca sıradaki tarihe geçer.');
+    const names=[...new Set(list.map(t=>t.page||''))].sort((a,b)=>!a-!b||a.localeCompare(b,'tr',{numeric:true}));
+    names.forEach(name=>{
+      const items=list.filter(t=>(t.page||'')===name), due=items.filter(t=>t.date<=today()).length;
+      box.append(el('h2','',(name||'Diğer')+' · '+(due?due+' iş bekliyor':'bugünlük tamam ✓')));
+      items.forEach(t=>box.append(row(Object.assign({},t,{page:''}),t)));
+    });
+    box.append(el('p','note','Tik at: görev silinmez, sıradaki güne geçer.'));
+  }else if(page==='tamamla'){
+    const seg=el('div','seg');
+    [['Yapılanlar',false],['Silinenler ('+trash.length+')',true]].forEach(([label,v])=>{
+      const s=btn('',label,'',()=>{showTrash=v;render()});s.textContent=label;s.setAttribute('aria-pressed',showTrash===v);seg.append(s);
+    });
+    box.append(seg);
+    if(showTrash){
+      if(!trash.length)return empty('Silinen görev yok.');
+      trash.slice().sort((a,b)=>b.deleted-a.deleted).slice(0,200).forEach(t=>box.append(trashRow(t)));
+      return;
+    }
+    const list=doneList().slice(0,10);
+    if(!list.length)return empty('Henüz tik atılan görev yok.');
+    list.forEach(t=>box.append(row(t)));
+    box.append(el('p','note','Son 10 görev gösterilir.'));
+  }else if(page==='takvim'){
+    const card=el('div','card'), head=el('div','cal-head');
+    const move=n=>()=>{calMonth.setMonth(calMonth.getMonth()+n);picked=null;render()};
+    head.append(btn('','Önceki ay','‹',move(-1)),el('span','',MONTHS[calMonth.getMonth()]+' '+calMonth.getFullYear()),btn('','Sonraki ay','›',move(1)));
+    const grid=el('div','cal');
+    ['Pt','Sa','Ça','Pe','Cu','Ct','Pz'].forEach(x=>grid.append(el('b','',x)));
+    const y=calMonth.getFullYear(), m=calMonth.getMonth();
+    for(let i=(calMonth.getDay()+6)%7;i>0;i--)grid.append(el('span'));
+    for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+      const s=iso(new Date(y,m,d));
+      const c=btn((s===today()?'is-today ':'')+(s===picked?'sel':''),nice(s),String(d),()=>{picked=s;$('date').value=s;autoDate=false;render()});
+      if(tasks.some(t=>!t.done&&t.date===s))c.append(el('i'));
+      grid.append(c);
+    }
+    card.append(head,grid); box.append(card);
+    const day=picked||today();
+    box.append(el('h2','',nice(day)));
+    const list=tasks.filter(t=>t.date===day);
+    if(!list.length)empty('Bu güne görev yok. Yukarıdan ekleyebilirsin.');
+    list.forEach(t=>box.append(row(t)));
+  }else{
+    const mon=parse(today()); mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
+    const count=tasks.filter(t=>t.done&&t.doneAt>=mon.getTime()).length;
+    const c=el('div','card'), bar=el('div','bar'), fill=el('div');
+    fill.style.width=Math.min(100,count/goal*100)+'%'; bar.append(fill);
+    c.append(el('div','note','Bu hafta bitirdiğin iş'),el('div','big',count+' / '+goal),bar,
+      el('div','note',!ready?'Yükleniyor…':count>=goal?'Hedef tamam, helal olsun! 🎉':'Hedefe '+(goal-count)+' iş kaldı.'));
+    const set=n=>()=>{if(!ready)return;goal=Math.max(1,Math.min(99,goal+n));render();saveGoal()};
+    const r=el('div','row'); r.style.justifyContent='center'; r.style.marginTop='10px';
+    r.append(btn('step','Hedefi azalt','−',set(-1)),el('span','','Haftalık hedef'),btn('step','Hedefi artır','+',set(1)));
+    c.append(r); box.append(c);
+    const p=pending();
+    const stat=el('div','card');
+    stat.append(el('div','',"Bekleyen görev: "+p.length),
+      el('div','',"Bugün: "+p.filter(t=>t.date===today()).length),
+      el('div','',"Geciken: "+p.filter(t=>t.date&&t.date<today()).length));
+    box.append(stat);
+  }
+}
+
+let goalBusy=false, goalDirty=false;
+async function saveGoal(){
+  goalDirty=true; if(goalBusy)return; goalBusy=true;
+  while(goalDirty){goalDirty=false;await run(db.collection('settings').doc('main').set({goal}))}
+  goalBusy=false;
+}
+
+const page=()=>{const h=location.hash.slice(1);return PAGES[h]?h:''};
+function nav(box,cur){
+  const late=pending().filter(t=>t.date&&t.date<=today()).length;
+  box.replaceChildren(...Object.entries(PAGES).map(([k,v])=>{
+    const a=el('a'); a.href='#'+k; if(k===cur)a.setAttribute('aria-current','page');
+    const c=el('span'); c.innerHTML=v[2];
+    a.append(c,el('span','',v[0].toLocaleUpperCase('tr')));
+    if(k==='liste'&&late)a.append(el('span','badge',late));
+    return a;
+  }));
+}
+function render(){
+  const p=page();
+  $('home').hidden=!!p; $('view').hidden=!p;
+  const list=pending(), urgent=list.filter(t=>t.date&&t.date<=today()).length;
+  $('summary').textContent=!ready?'Yükleniyor…':urgent?'⚠ Bugün bakman gereken '+urgent+' görev var':list.length?list.length+' görev sırada bekliyor':'Görev yok, keyfine bak';
+  if(!p)return nav($('menu'));
+  nav($('tabs'),p);
+  $('title').textContent=PAGES[p][1];
+  $('form').hidden=!(p==='liste'||p==='takvim'||p==='sabit');
+  $('pg').hidden=!(p==='sabit'||$('pg').value);
+  $('pages').replaceChildren(...[...new Set(tasks.map(t=>t.page).filter(Boolean))].map(n=>{const o=el('option');o.value=n;return o}));
+  $('text').placeholder=p==='sabit'?"Ne yapılacak? Örn: Video at":"Örn: 28 Aralık'ta elektrik faturasını öde";
+  $('save').disabled=!ready;
+  const box=$('content'), y=box.scrollTop;
+  box.replaceChildren(); views(p,box); box.scrollTop=y;
+}
+
+function resetForm(){editing=null;autoDate=false;$('form').reset();setRepeat(page()==='sabit'?'d1':'');$('save').textContent='Ekle';$('cancel').hidden=true}
+function edit(t){
+  editing=t.id;autoDate=false;
+  if(!['liste','takvim','sabit'].includes(page()))return;
+  $('text').value=t.text;$('date').value=t.date||'';setRepeat(repOf(t));$('pg').value=t.page||'';$('pg').hidden=!(t.page||page()==='sabit');
+  $('save').textContent='Kaydet';$('cancel').hidden=false;$('text').focus();
+}
+$('cancel').onclick=resetForm;
+$('text').addEventListener('input',()=>{
+  if($('date').value&&!autoDate)return;
+  const d=findDate($('text').value); $('date').value=d; autoDate=!!d;
+});
+$('date').addEventListener('input',()=>autoDate=false);
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const text=$('text').value.trim();
+  if(!ready||!text)return $('text').focus();
+  let repeat=$('repeat').value;
+  if(repeat==='x'){const n=Math.round(+$('every').value);if(!(n>=1&&n<=365)){toast('Kaç günde bir olacağını yaz.');return $('every').focus()}repeat='d'+n}
+  const pg=$('pg').value.trim(), date=$('date').value||(repeat?today():'');
+  if(page()==='sabit'&&!repeat){toast('Ne sıklıkla olacağını seç.');return}
+  const old=tasks.find(t=>t.id===editing);
+  const data={text,page:pg,date,repeat,day:date?parse(date).getDate():0,done:false,doneAt:0,created:old?old.created:Date.now()};
+  run(old?ref(old.id).set(data):db.collection('tasks').doc().set(data));
+  toast(old?'Güncellendi':'Eklendi'+(date?': '+nice(date):''));
+  resetForm();
+  if(page()==='sabit')$('pg').value=pg; /* aynı sayfaya art arda ekleyebilsin */
+});
+$('repeat').addEventListener('change',()=>{$('every').hidden=$('repeat').value!=='x';if(!$('every').hidden)$('every').focus()});
+
+window.addEventListener('hashchange',()=>{$('pg').value='';resetForm();picked=null;render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+window.claude?.hot?.snapshot?.(()=>({text:$('text').value,date:$('date').value,repeat:$('repeat').value,every:$('every').value,pg:$('pg').value,editing}));
+const restore=d=>{if(!d)return;$('text').value=d.text||'';$('date').value=d.date||'';$('repeat').value=d.repeat||'';$('every').value=d.every||'';$('every').hidden=d.repeat!=='x';$('pg').value=d.pg||'';editing=d.editing||null;if(editing){$('save').textContent='Kaydet';$('cancel').hidden=false}};
+if(page()==='sabit')setRepeat('d1');
+if(window.claude?.hot?.ready)window.claude.hot.ready(restore);else restore(window.claude?.hot?.data);
+render();
+
+function status(m){$('status').textContent=m||'';$('status').hidden=!m}
+function listen(){
+  const slow=setTimeout(()=>status('Bağlantı yavaş, kayıtlar henüz gelmedi.'),10000);
+  const fail=()=>{clearTimeout(slow);status('Kayıtlar okunamadı. İnterneti kontrol edip sayfayı yeniden aç.')};
+  db.collection('tasks').onSnapshot(s=>{
+    const all=s.docs.map(d=>Object.assign({id:d.id},d.data()));
+    tasks=all.filter(t=>!t.deleted);trash=all.filter(t=>t.deleted);
+    if(!s.metadata.fromCache){ready=true;clearTimeout(slow);status('')}
+    else if(all.length)ready=true;
+    render();
+  },fail);
+  db.collection('settings').onSnapshot(s=>{
+    const d=s.docs.find(x=>x.id==='main');
+    if(d&&!goalBusy){goal=d.data().goal||5;render()}
+  },fail);
+}
+
+/* resim ve isim yayında değil: gizli depodan gelir */
+function showPersonal(p){
+  if(p.photo){$('photo').src=p.photo;$('blur').style.backgroundImage='url("'+p.photo+'")'}
+  $('dev').textContent=p.name?'Developer : '+p.name:'';
+}
+
+/* GitHub: bir kere bağlan, sonra kendiliğinden eşitle */
+function connect(cfg){
+  db=githubStore(cfg,status);
+  $('login').hidden=true; status(''); listen();
+  githubPersonal(cfg,showPersonal);
+}
+$('login').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const cfg={user:$('guser').value.trim(),key:$('gkey').value.trim()};
+  if(!cfg.user||!cfg.key)return status('İki kutuyu da doldur.');
+  status('Kontrol ediliyor…');
+  const problem=await githubCheck(cfg);
+  if(problem)return status(problem);
+  localStorage.setItem('gorev-baglanti',JSON.stringify(cfg));
+  $('gkey').value=''; connect(cfg);
+});
+let saved=null; try{saved=JSON.parse(localStorage.getItem('gorev-baglanti'))}catch(e){}
+if(saved)connect(saved); else{$('login').hidden=false;$('summary').textContent='Bağlantı gerekli'}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+})();
+</script>
+</body>
+</html>
